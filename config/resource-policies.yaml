@@ -1,0 +1,61 @@
+policies:
+  ec2:
+    allow_terminate: true
+    allow_rightsize: true
+    protected_tags:
+      - "production"
+      - "critical"
+      - "do-not-terminate"
+    require_approval_tags:
+      - "staging"
+    min_age_days_before_terminate: 14   # Never terminate instances younger than this
+
+  rds:
+    allow_terminate: false              # Never auto-terminate databases
+    allow_rightsize: true
+    protected_tags:
+      - "production"
+      - "critical"
+    min_retention_days: 30
+
+  ebs:
+    orphan_auto_snapshot: true          # Snapshot before marking for deletion
+    orphan_terminate_after_days: 30     # Days to wait after flagging before deletion
+    protected_tags:
+      - "production"
+      - "critical"
+      - "backup-source"
+
+  elasticip:
+    orphan_release: true
+    protected_tags:
+      - "static-ip"
+      - "dns-anchored"
+
+  snapshot:
+    allow_delete: true
+    protected_tags:
+      - "compliance"
+      - "legal-hold"
+      - "audit"
+
+  loadbalancer:
+    allow_terminate: true
+    protected_tags:
+      - "production"
+      - "critical"
+    min_zero_target_days: 7            # Days with zero targets before flagging
+
+  natgateway:
+    allow_terminate: true
+    protected_tags:
+      - "production"
+      - "critical"
+
+  s3:
+    allow_delete_empty: true
+    protected_tags:
+      - "logging"
+      - "audit"
+      - "compliance"
+      - "terraform-state"

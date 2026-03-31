@@ -1,0 +1,62 @@
+{
+  "baseline_date": "2026-01-01",
+  "baseline_monthly_spend": 48500.00,
+  "history": [
+    {
+      "date": "2026-03-24",
+      "identified_waste_monthly": 3420.50,
+      "orphan_count": 8,
+      "top_opportunity_savings": 553.80,
+      "anomaly_flag": false,
+      "anomaly_details": null
+    },
+    {
+      "date": "2026-03-25",
+      "identified_waste_monthly": 3385.20,
+      "orphan_count": 8,
+      "top_opportunity_savings": 553.80,
+      "anomaly_flag": false,
+      "anomaly_details": null
+    },
+    {
+      "date": "2026-03-26",
+      "identified_waste_monthly": 3395.10,
+      "orphan_count": 9,
+      "top_opportunity_savings": 553.80,
+      "anomaly_flag": false,
+      "anomaly_details": null
+    },
+    {
+      "date": "2026-03-27",
+      "identified_waste_monthly": 3410.80,
+      "orphan_count": 9,
+      "top_opportunity_savings": 553.80,
+      "anomaly_flag": false,
+      "anomaly_details": null
+    },
+    {
+      "date": "2026-03-28",
+      "identified_waste_monthly": 3398.40,
+      "orphan_count": 9,
+      "top_opportunity_savings": 553.80,
+      "anomaly_flag": false,
+      "anomaly_details": null
+    },
+    {
+      "date": "2026-03-29",
+      "identified_waste_monthly": 3440.20,
+      "orphan_count": 10,
+      "top_opportunity_savings": 553.80,
+      "anomaly_flag": false,
+      "anomaly_details": null
+    },
+    {
+      "date": "2026-03-30",
+      "identified_waste_monthly": 3465.90,
+      "orphan_count": 10,
+      "top_opportunity_savings": 553.80,
+      "anomaly_flag": false,
+      "anomaly_details": null
+    }
+  ]
+}

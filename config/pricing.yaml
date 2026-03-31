@@ -1,0 +1,55 @@
+# AWS on-demand pricing (us-east-1) — update monthly from AWS pricing API
+# All prices are USD/hour unless noted
+
+ec2:
+  t3.nano:    { vcpu: 2,  ram_gb: 0.5,  hourly: 0.0052  }
+  t3.micro:   { vcpu: 2,  ram_gb: 1,    hourly: 0.0104  }
+  t3.small:   { vcpu: 2,  ram_gb: 2,    hourly: 0.0208  }
+  t3.medium:  { vcpu: 2,  ram_gb: 4,    hourly: 0.0416  }
+  t3.large:   { vcpu: 2,  ram_gb: 8,    hourly: 0.0832  }
+  t3.xlarge:  { vcpu: 4,  ram_gb: 16,   hourly: 0.1664  }
+  t3.2xlarge: { vcpu: 8,  ram_gb: 32,   hourly: 0.3328  }
+  m5.large:   { vcpu: 2,  ram_gb: 8,    hourly: 0.096   }
+  m5.xlarge:  { vcpu: 4,  ram_gb: 16,   hourly: 0.192   }
+  m5.2xlarge: { vcpu: 8,  ram_gb: 32,   hourly: 0.384   }
+  m5.4xlarge: { vcpu: 16, ram_gb: 64,   hourly: 0.768   }
+  c5.large:   { vcpu: 2,  ram_gb: 4,    hourly: 0.085   }
+  c5.xlarge:  { vcpu: 4,  ram_gb: 8,    hourly: 0.17    }
+  c5.2xlarge: { vcpu: 8,  ram_gb: 16,   hourly: 0.34    }
+  r5.large:   { vcpu: 2,  ram_gb: 16,   hourly: 0.126   }
+  r5.xlarge:  { vcpu: 4,  ram_gb: 32,   hourly: 0.252   }
+  r5.2xlarge: { vcpu: 8,  ram_gb: 64,   hourly: 0.504   }
+
+rds:
+  db.t3.micro:   { vcpu: 2, ram_gb: 1,  hourly: 0.017  }
+  db.t3.small:   { vcpu: 2, ram_gb: 2,  hourly: 0.034  }
+  db.t3.medium:  { vcpu: 2, ram_gb: 4,  hourly: 0.068  }
+  db.t3.large:   { vcpu: 2, ram_gb: 8,  hourly: 0.136  }
+  db.m5.large:   { vcpu: 2, ram_gb: 8,  hourly: 0.171  }
+  db.m5.xlarge:  { vcpu: 4, ram_gb: 16, hourly: 0.342  }
+  db.m5.2xlarge: { vcpu: 8, ram_gb: 32, hourly: 0.684  }
+  db.r5.large:   { vcpu: 2, ram_gb: 16, hourly: 0.24   }
+  db.r5.xlarge:  { vcpu: 4, ram_gb: 32, hourly: 0.48   }
+
+ebs:
+  gp2:  { per_gb_month: 0.10  }
+  gp3:  { per_gb_month: 0.08  }
+  io1:  { per_gb_month: 0.125 }
+  io2:  { per_gb_month: 0.125 }
+  st1:  { per_gb_month: 0.045 }
+  sc1:  { per_gb_month: 0.025 }
+
+elasticip:
+  idle_per_hour: 0.005  # Cost when not associated with running instance
+
+snapshot:
+  per_gb_month: 0.05
+
+# RI discount factors (1-year, no upfront, Linux)
+ri_discounts:
+  t3:   { one_year: 0.30, three_year: 0.50 }
+  m5:   { one_year: 0.32, three_year: 0.52 }
+  c5:   { one_year: 0.33, three_year: 0.53 }
+  r5:   { one_year: 0.34, three_year: 0.54 }
+  db_t3: { one_year: 0.28, three_year: 0.46 }
+  db_m5: { one_year: 0.30, three_year: 0.50 }

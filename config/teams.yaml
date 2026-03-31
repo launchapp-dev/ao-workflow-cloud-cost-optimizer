@@ -1,0 +1,36 @@
+teams:
+  - id: platform
+    name: "Platform Engineering"
+    tag_values: ["platform", "infra", "infrastructure"]
+    cost_center: "CC-1001"
+
+  - id: backend
+    name: "Backend Engineering"
+    tag_values: ["backend", "api", "services"]
+    cost_center: "CC-1002"
+
+  - id: frontend
+    name: "Frontend Engineering"
+    tag_values: ["frontend", "web", "ui"]
+    cost_center: "CC-1003"
+
+  - id: data
+    name: "Data & Analytics"
+    tag_values: ["data", "analytics", "ml", "ai"]
+    cost_center: "CC-1004"
+
+  - id: devops
+    name: "DevOps / SRE"
+    tag_values: ["devops", "sre", "ops"]
+    cost_center: "CC-1005"
+
+  - id: security
+    name: "Security Engineering"
+    tag_values: ["security", "sec", "compliance"]
+    cost_center: "CC-1006"
+
+  - id: untagged
+    name: "Untagged / Unknown"
+    tag_values: []
+    cost_center: "CC-0000"
+    alert: true     # Alert when untagged resource costs exceed $500/month

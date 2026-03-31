@@ -1,0 +1,15 @@
+schedules:
+  - id: daily-scan
+    cron: "0 6 * * *"
+    workflow_ref: daily-optimization-scan
+    enabled: true
+
+  - id: weekly-report
+    cron: "0 8 * * 1"
+    workflow_ref: weekly-executive-report
+    enabled: true
+
+  - id: monthly-ri-review
+    cron: "0 9 1 * *"
+    workflow_ref: monthly-ri-analysis
+    enabled: true

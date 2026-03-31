@@ -1,0 +1,76 @@
+{
+  "account_id": "123456789012",
+  "report_date": "2026-03-31",
+  "reserved_instances": [
+    {
+      "ri_id": "ri-0abc123def456789a",
+      "instance_type": "m5.xlarge",
+      "platform": "Linux/UNIX",
+      "region": "us-east-1",
+      "quantity": 2,
+      "state": "active",
+      "start": "2025-04-01",
+      "end": "2026-04-01",
+      "offering_type": "No Upfront",
+      "term": "1-year",
+      "hourly_rate": 0.131,
+      "utilization_pct": 94.2,
+      "coverage_note": "Covers 2 of 4 m5.xlarge on-demand instances"
+    },
+    {
+      "ri_id": "ri-0abc123def456789b",
+      "instance_type": "c5.large",
+      "platform": "Linux/UNIX",
+      "region": "us-east-1",
+      "quantity": 1,
+      "state": "active",
+      "start": "2025-01-15",
+      "end": "2026-01-15",
+      "offering_type": "No Upfront",
+      "term": "1-year",
+      "hourly_rate": 0.057,
+      "utilization_pct": 12.5,
+      "coverage_note": "Covers instance that was terminated 60 days ago — currently wasted"
+    },
+    {
+      "ri_id": "ri-0abc123def456789c",
+      "instance_type": "r5.2xlarge",
+      "platform": "Linux/UNIX",
+      "region": "us-east-1",
+      "quantity": 1,
+      "state": "active",
+      "start": "2024-07-01",
+      "end": "2027-07-01",
+      "offering_type": "Partial Upfront",
+      "term": "3-year",
+      "hourly_rate": 0.165,
+      "utilization_pct": 97.8,
+      "coverage_note": "Well-utilized — covers primary analytics DB"
+    },
+    {
+      "ri_id": "ri-0abc123def456789d",
+      "instance_type": "m5.2xlarge",
+      "platform": "Linux/UNIX",
+      "region": "us-east-1",
+      "quantity": 3,
+      "state": "active",
+      "start": "2025-06-01",
+      "end": "2026-06-01",
+      "offering_type": "No Upfront",
+      "term": "1-year",
+      "hourly_rate": 0.262,
+      "utilization_pct": 88.1,
+      "coverage_note": "Good utilization on backend services"
+    }
+  ],
+  "on_demand_summary": {
+    "m5_xlarge_running": 4,
+    "m5_xlarge_ri_covered": 2,
+    "m5_2xlarge_running": 5,
+    "m5_2xlarge_ri_covered": 3,
+    "c5_large_running": 2,
+    "c5_large_ri_covered": 1,
+    "r5_2xlarge_running": 1,
+    "r5_2xlarge_ri_covered": 1
+  }
+}

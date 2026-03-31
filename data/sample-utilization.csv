@@ -1,0 +1,15 @@
+resource_id,resource_type,period_days,avg_cpu_pct,max_cpu_pct,avg_memory_pct,avg_network_mbps,avg_disk_iops,uptime_pct
+i-0abc123def456789a,ec2,14,3.2,12.5,18.4,2.1,45,99.9
+i-0abc123def456789b,ec2,14,62.1,89.3,74.2,145.3,8200,100.0
+i-0abc123def456789c,ec2,14,8.7,23.4,22.1,5.6,120,98.5
+i-0abc123def456789d,ec2,14,1.1,4.2,8.3,0.3,12,99.9
+db-0abc123def456789a,rds,14,15.3,42.1,68.4,12.5,1200,100.0
+vol-0abc123def456789a,ebs,14,,,,,0,0
+vol-0abc123def456789b,ebs,14,,,,,0,0
+eipalloc-0abc123def456789a,elasticip,14,,,,,0,0
+eipalloc-0abc123def456789b,elasticip,14,,,,,0,0
+snap-0abc123def456789a,snapshot,14,,,,,0,0
+snap-0abc123def456789b,snapshot,14,,,,,0,0
+arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/old-lb-staging/abcdef,loadbalancer,14,,,,,0,0
+nat-0abc123def456789a,natgateway,14,,,,,0,0
+arn:aws:s3:::old-temp-bucket-2025,s3,14,,,,,0,0

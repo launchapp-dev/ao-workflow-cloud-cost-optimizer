@@ -1,0 +1,20 @@
+utilization:
+  idle_below: 5           # CPU% below this = idle (immediate action candidate)
+  underutilized_below: 30 # CPU% below this = underutilized (right-sizing candidate)
+  overutilized_above: 70  # CPU% above this = overutilized (scale-up candidate)
+
+savings:
+  minimum_monthly: 100    # Only generate action items for savings above this (USD/mo)
+  anomaly_increase_pct: 20  # Flag spend increases above this % vs 7-day average
+
+orphans:
+  snapshot_age_days: 90     # EBS snapshots older than this with no AMI reference
+  volume_unattached_days: 7 # Unattached EBS volumes older than this
+  nat_gateway_min_bytes: 1073741824  # 1GB/month minimum traffic threshold
+  s3_empty_bucket_days: 30  # Empty S3 buckets older than this
+
+ri:
+  coverage_target_pct: 80   # Target RI coverage percentage (industry best practice)
+  expiry_warning_days: 90   # Warn on RIs expiring within this window
+  min_uptime_pct: 75        # Minimum instance uptime to justify RI purchase
+  break_even_months_max: 18 # Maximum acceptable break-even period for RI purchase

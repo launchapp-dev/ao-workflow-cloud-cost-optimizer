@@ -1,0 +1,376 @@
+phases:
+  # ─── Daily Optimization Scan ─────────────────────────────────────────────────
+
+  ingest-resources:
+    mode: command
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    command:
+      program: python3
+      args:
+        - scripts/ingest-resources.py
+        - --inventory
+        - data/sample-inventory.json
+        - --utilization
+        - data/sample-utilization.csv
+        - --output
+        - data/current-inventory.json
+        - --pricing
+        - config/pricing.yaml
+      cwd_mode: project_root
+      timeout_secs: 120
+
+  analyze-utilization:
+    mode: agent
+    agent: utilization-analyzer
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    directive: |
+      Analyze cloud resource utilization using the normalized inventory at
+      data/current-inventory.json and utilization metrics at data/current-utilization.csv.
+
+      Steps:
+      1. Read config/thresholds.yaml for idle/underutilized/overutilized thresholds
+      2. Read config/resource-policies.yaml for protected resource tags
+      3. For each resource in current-inventory.json, find its utilization metrics
+         in current-utilization.csv (match by resource_id)
+      4. Classify each resource: IDLE, UNDERUTILIZED, RIGHT-SIZED, or OVERUTILIZED
+      5. Calculate potential monthly savings for each idle/underutilized resource
+      6. Skip resources with protected tags (production, critical)
+      7. Write output to data/utilization-analysis.json
+
+      The output must be valid JSON matching this schema:
+      {
+        "scan_date": "YYYY-MM-DD",
+        "total_resources": N,
+        "idle_count": N,
+        "underutilized_count": N,
+        "right_sized_count": N,
+        "overutilized_count": N,
+        "total_potential_monthly_savings": N.NN,
+        "resources": [
+          {
+            "resource_id": "...",
+            "resource_type": "ec2|rds|ebs|...",
+            "classification": "IDLE|UNDERUTILIZED|RIGHT_SIZED|OVERUTILIZED",
+            "avg_cpu_pct": N.N,
+            "current_monthly_cost": N.NN,
+            "recommended_action": "terminate|right-size|reserve|keep",
+            "potential_monthly_savings": N.NN,
+            "confidence": "HIGH|MEDIUM|LOW"
+          }
+        ]
+      }
+
+  detect-orphans:
+    mode: agent
+    agent: orphan-detector
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    directive: |
+      Scan the current resource inventory for orphaned resources.
+
+      Read:
+      - data/current-inventory.json for the full resource list
+      - config/thresholds.yaml for orphan age thresholds
+      - config/resource-policies.yaml for deletion rules
+
+      Detect orphans in these categories:
+      1. EBS volumes: state = "available" (unattached) for more than volume_unattached_days
+      2. Elastic IPs: not associated with any instance
+      3. EBS snapshots: older than snapshot_age_days AND no AMI reference in inventory
+      4. Load balancers: healthy_target_count = 0 for more than 7 days
+      5. NAT Gateways: bytes_transferred_monthly < 1GB (set as 1073741824 bytes)
+      6. S3 buckets: object_count = 0 AND created more than 30 days ago
+
+      For each orphan, record:
+      - resource_id, resource_type, region, account_id
+      - created_at (ISO date)
+      - days_orphaned
+      - monthly_cost
+      - tags (may indicate intentional retention)
+      - deletion_allowed (per resource-policies.yaml)
+
+      Write output to data/orphan-list.json with structure:
+      {
+        "scan_date": "YYYY-MM-DD",
+        "total_orphan_count": N,
+        "total_monthly_waste": N.NN,
+        "orphans": [ ... ]
+      }
+
+  plan-optimizations:
+    mode: agent
+    agent: optimization-planner
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    directive: |
+      Produce a prioritized optimization plan based on today's analysis.
+
+      Read all analysis data:
+      - data/utilization-analysis.json (utilization classifications)
+      - data/orphan-list.json (orphaned resources)
+      - config/pricing.yaml (instance pricing for right-sizing calculations)
+      - config/thresholds.yaml (minimum_monthly savings threshold)
+      - config/resource-policies.yaml (protected resources)
+
+      For each actionable resource (idle, underutilized, or orphaned), generate
+      a recommendation:
+      - TERMINATE: for idle resources and orphans with deletion_allowed=true
+      - RIGHT-SIZE: for underutilized resources — specify the target instance type
+      - RESERVE: for right-sized on-demand instances with high uptime
+      - INVESTIGATE: ambiguous cases needing human review
+
+      Calculate total_monthly_savings across all recommendations.
+
+      Write recommendations to data/optimization-plan.yaml.
+
+      Then output your phase decision:
+      - verdict: "actionable" if total_monthly_savings > minimum_monthly threshold
+      - verdict: "investigate" if more than 30% of resources have LOW confidence
+        (meaning the utilization data is sparse — rework to re-analyze)
+      - verdict: "minimal" if total_monthly_savings <= minimum_monthly threshold
+
+      Required decision fields:
+      - verdict: actionable | investigate | minimal
+      - reasoning: 2-3 sentence explanation
+      - total_monthly_savings: number (USD/month)
+      - resource_count: number of resources to optimize
+      - top_recommendations: array of top 10 recommendations
+    decision_contract:
+      required_fields:
+        - verdict
+        - reasoning
+        - total_monthly_savings
+        - resource_count
+        - top_recommendations
+
+  generate-actions:
+    mode: command
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    command:
+      program: python3
+      args:
+        - scripts/format-actions.py
+        - --plan
+        - data/optimization-plan.yaml
+        - --output
+        - data/action-items.yaml
+        - --policies
+        - config/resource-policies.yaml
+      cwd_mode: project_root
+      timeout_secs: 60
+
+  update-savings-log:
+    mode: agent
+    agent: savings-tracker
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    directive: |
+      Update the savings history log with today's findings.
+
+      Steps:
+      1. Read data/savings-history.json (create if it does not exist with empty history array)
+      2. Read data/optimization-plan.yaml for today's total_monthly_savings and orphan data
+      3. Read data/orphan-list.json for orphan_count
+      4. Read config/thresholds.yaml for anomaly_increase_pct
+
+      Calculate anomaly detection:
+      - Get last 7 days entries from savings history
+      - Compute 7-day average identified_waste_monthly
+      - If today's identified waste is more than anomaly_increase_pct higher than
+        the 7-day average, set anomaly_flag = true and describe the anomaly
+
+      Append a new entry to data/savings-history.json:
+      {
+        "date": "YYYY-MM-DD",
+        "identified_waste_monthly": <from optimization-plan>,
+        "orphan_count": <from orphan-list>,
+        "top_opportunity_savings": <largest single savings in recommendations>,
+        "anomaly_flag": true|false,
+        "anomaly_details": "..." or null
+      }
+
+      Write the updated file back to data/savings-history.json.
+      If an anomaly was detected, note it prominently in your response.
+
+  write-daily-report:
+    mode: agent
+    agent: report-generator
+    capabilities:
+      mutates_state: false
+      writes_files: true
+    directive: |
+      Produce today's daily optimization report.
+
+      Read:
+      - data/optimization-plan.yaml (today's recommendations)
+      - data/orphan-list.json (new orphans detected)
+      - data/savings-history.json (trend data)
+      - data/action-items.yaml (formatted action items)
+      - templates/daily-report.md (report template)
+
+      Calculate today's date and write the report to reports/daily/YYYY-MM-DD.md.
+
+      Report must include:
+      1. **Summary** — Total identified waste this scan, number of resources to optimize
+      2. **Top 5 Savings Opportunities** — Resource ID, type, current cost, recommended action, savings
+      3. **New Orphans Detected** — List of orphaned resources found today with monthly cost
+      4. **Anomaly Alert** (if any) — Flag spend increases with context
+      5. **7-Day Savings Trend** — ASCII table showing identified_waste_monthly for last 7 days
+      6. **Action Items** — Prioritized list of immediate actions (TERMINATE/RIGHT-SIZE candidates)
+
+      Format the report clearly with markdown headers. Dollar amounts to 2 decimal places.
+      Include the scan timestamp at the top.
+
+  # ─── Weekly Executive Report ─────────────────────────────────────────────────
+
+  aggregate-weekly:
+    mode: command
+    capabilities:
+      mutates_state: false
+      writes_files: true
+    command:
+      program: python3
+      args:
+        - scripts/aggregate-weekly.py
+        - --reports-dir
+        - reports/daily
+        - --history
+        - data/savings-history.json
+        - --output
+        - data/weekly-aggregate.json
+      cwd_mode: project_root
+      timeout_secs: 60
+
+  write-executive-summary:
+    mode: agent
+    agent: report-generator
+    capabilities:
+      mutates_state: false
+      writes_files: true
+    directive: |
+      Produce the weekly executive summary report.
+
+      Read:
+      - data/weekly-aggregate.json (aggregated weekly data)
+      - data/savings-history.json (historical trends)
+      - config/teams.yaml (team/department cost allocation)
+      - templates/weekly-executive.md (report template)
+
+      Determine the current ISO week number and write to reports/weekly/YYYY-WW.md.
+
+      Report sections:
+      1. **Executive Summary** — 3 bullet points: total waste identified, week-over-week change, top opportunity
+      2. **Savings Performance** — Identified vs implemented savings, execution rate percentage
+      3. **Top 10 Optimization Opportunities** — Ranked by monthly savings impact
+      4. **Cost Trend Analysis** — 4-week trend table (ASCII), highlight anomalies
+      5. **Team/Department Breakdown** — Waste by team tag (from config/teams.yaml)
+      6. **Recommended Actions for This Week** — Top 5 high-confidence quick wins
+
+      Keep it executive-readable: focus on business impact and dollar amounts.
+      Avoid deep technical jargon. Link to specific daily reports for details.
+
+  # ─── Monthly RI Analysis ─────────────────────────────────────────────────────
+
+  collect-ri-data:
+    mode: command
+    capabilities:
+      mutates_state: false
+      writes_files: true
+    command:
+      program: python3
+      args:
+        - scripts/collect-ri-data.py
+        - --ri-portfolio
+        - data/sample-ri-portfolio.json
+        - --inventory
+        - data/current-inventory.json
+        - --output
+        - data/ri-analysis-input.json
+        - --thresholds
+        - config/thresholds.yaml
+      cwd_mode: project_root
+      timeout_secs: 90
+
+  analyze-ri-coverage:
+    mode: agent
+    agent: optimization-planner
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    directive: |
+      Analyze reserved instance coverage and produce purchase/modify recommendations.
+
+      Read:
+      - data/ri-analysis-input.json (RI portfolio with coverage gaps)
+      - data/current-inventory.json (on-demand instances and their utilization)
+      - config/thresholds.yaml (coverage_target_pct, expiry_warning_days)
+      - config/pricing.yaml (RI pricing vs on-demand for break-even analysis)
+
+      Use sequential-thinking to analyze the RI portfolio systematically:
+      Step 1: Calculate current RI coverage percentage by instance family
+      Step 2: Identify under-covered instance families (below coverage_target_pct)
+      Step 3: Find expiring RIs within expiry_warning_days
+      Step 4: Identify high-uptime on-demand instances that should be reserved
+      Step 5: Calculate break-even points for 1-year and 3-year reservations
+      Step 6: Compare RI vs Savings Plan economics for high-usage families
+
+      Output your decision:
+      - verdict: "purchase" if clear RI/SP purchase candidates exist (>$500/mo savings)
+      - verdict: "hold" if usage patterns are too variable for commitment (<60% uptime variance)
+      - verdict: "modify" if existing RIs should be exchanged/modified (wrong instance family)
+
+      Required decision fields:
+      - verdict: purchase | hold | modify
+      - reasoning: explanation of RI portfolio state
+      - ri_coverage_pct: current overall RI coverage percentage
+      - potential_annual_savings: USD/year from recommended actions
+      - recommendations: array of specific RI purchase/modify recommendations
+
+      Write detailed recommendations to data/ri-recommendations.yaml.
+    decision_contract:
+      required_fields:
+        - verdict
+        - reasoning
+        - ri_coverage_pct
+        - potential_annual_savings
+        - recommendations
+
+  write-monthly-report:
+    mode: agent
+    agent: report-generator
+    capabilities:
+      mutates_state: false
+      writes_files: true
+    directive: |
+      Produce the monthly FinOps executive report.
+
+      Read:
+      - data/ri-recommendations.yaml (RI analysis results)
+      - data/ri-analysis-input.json (RI portfolio data)
+      - data/savings-history.json (month-to-date savings data)
+      - data/weekly-aggregate.json (if available, for monthly rollup)
+      - templates/monthly-ri-review.md (report template)
+
+      Determine current year/month and write to reports/monthly/YYYY-MM.md.
+
+      Report sections:
+      1. **Month in Review** — Total cloud spend, total identified waste, savings realized
+      2. **RI Coverage Analysis** — Coverage by instance family, table format
+         Show: family, on-demand count, RI count, coverage%, monthly waste from gaps
+      3. **Expiring Reservations** — RIs expiring within 90 days with renewal costs
+      4. **Purchase Recommendations** — Specific RI/SP purchases with break-even analysis
+         Include: instance family, quantity, commitment type, monthly savings, break-even months
+      5. **Savings Plan vs RI Comparison** — For top 3 instance families
+      6. **Month-over-Month Optimization Scorecard** — Table of key metrics vs prior month
+      7. **Next Month Action Plan** — Top 5 recommended actions with owners and due dates
+
+      Be specific with numbers. Executives want to see clear ROI for optimization work.
